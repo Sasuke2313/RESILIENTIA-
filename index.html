@@ -93,6 +93,21 @@ body{background-color:#2a4420;background-image: radial-gradient(circle at 20% 20
     </div>
   </div>
 
+  <div class="seccion">
+    <h3>💰 3. Módulo Económico</h3>
+    <p style="font-size:13px;color:#3a4a2a;margin:4px 0">Aquí entras tú como economista. Con la mortalidad que sale de la simulación, calculamos cuánto pierdes por no controlar y cuánto te cuesta seguir o rotar.</p>
+    <div class="fila3">
+      <div><label>Hectáreas</label><input type="number" id="hectareas" value="10" min="0"></div>
+      <div><label>Rendimiento potencial (ton/ha)</label><input type="number" id="rendimiento" value="8" step="0.1"></div>
+      <div><label>Precio venta ($/ton)</label><input type="number" id="precio" value="6000" step="100"></div>
+    </div>
+    <div class="fila3">
+      <div><label>Costo por aplicación ($/ha)</label><input type="number" id="costoAplic" value="850" step="10"></div>
+      <div><label>Costo monitoreo / año ($ total)</label><input type="number" id="costoMonitoreo" value="5000" step="100"></div>
+      <div><label>Costo extra por rotar ($/ha/año)</label><input type="number" id="costoRotar" value="300" step="10"></div>
+    </div>
+  </div>
+
   <label>Número de simulaciones (poblaciones virtuales):</label>
   <input type="number" id="simulaciones" value="10000" min="100" max="20000">
   <button onclick="simular()">🌱 SIMULAR 10,000 POBLACIONES 🌱</button>
@@ -262,6 +277,18 @@ function simular(){
     let media=o.reduce((a,b)=>a+b,0)/o.length;
     return {p50, p90, media};
   }
+  // ===== MÓDULO ECONÓMICO =====
+  let ha = parseFloat(document.getElementById('hectareas').value)||10;
+  let rend = parseFloat(document.getElementById('rendimiento').value)||8;
+  let precio = parseFloat(document.getElementById('precio').value)||6000;
+  let costoAplic = parseFloat(document.getElementById('costoAplic').value)||850;
+  let costoMon = parseFloat(document.getElementById('costoMonitoreo').value)||5000;
+  let costoRotar = parseFloat(document.getElementById('costoRotar').value)||300;
+  let ingresoPotencial = ha * rend * precio;
+  let filasEcon = "";
+  let perdidaTotal = 0;
+  let costoTotal = 0;
+
   let filas="";
   let ultimo = null;
   for(let a=0;a<=anos;a++){
@@ -272,6 +299,15 @@ function simular(){
     let mort = 1 / (1 + Math.pow(st.p50 / Math.max(0.01,dosisEf), pendiente))*100;
     let color = mort>=80?"#27ae60":mort>=60?"#f39c12":"#c0392b";
     filas += `<tr><td><b>Año ${a}</b></td><td>${st.p50.toFixed(3)}</td><td>${st.media.toFixed(3)}</td><td>${st.p90.toFixed(3)}</td><td>${ir.toFixed(1)}x</td><td style="color:${color}"><b>${mort.toFixed(1)}%</b></td></tr>`;
+    // Económico por año - Año 0 no cuenta costo ni pérdida, es punto de partida
+    if(a>0){
+      let perdidaAno = (1 - mort/100) * ingresoPotencial;
+      let costoAno = (apps * costoAplic * ha) + costoMon + (manejo!=="misma" ? costoRotar * ha : 0);
+      perdidaTotal += perdidaAno;
+      costoTotal += costoAno;
+      let netoAno = ingresoPotencial - perdidaAno - costoAno;
+      filasEcon += `<tr><td><b>Año ${a}</b></td><td>${mort.toFixed(1)}%</td><td>$${perdidaAno.toLocaleString('es-MX',{maximumFractionDigits:0})}</td><td>$${costoAno.toLocaleString('es-MX',{maximumFractionDigits:0})}</td><td><b>$${netoAno.toLocaleString('es-MX',{maximumFractionDigits:0})}</b></td></tr>`;
+    }
   }
   let irFinal = ultimo.p50 / cl50Sus;
   let dosisEf = dosisCampo * (1 - disip);
@@ -285,10 +321,14 @@ function simular(){
     : probFalla>=20 ? "🟡 RIESGO - En 1 de cada "+Math.max(1,Math.round(100/Math.max(1,probFalla)))+" simulaciones falla. Empieza a planear rotación."
     : "🟢 TODAVÍA AGUANTA - La estrategia sigue controlando, pero sigue monitoreando.";
   document.getElementById('frase').textContent = diag;
+  let netoTotal = ingresoPotencial*anos - perdidaTotal - costoTotal;
   document.getElementById('resultado').innerHTML = `
     <b>Proyección ${anos} años - ${sims.toLocaleString()} poblaciones simuladas</b><br>
     Manejo: <b>${manejo==="misma"?"Sin rotación":manejo==="rotacion"?"Con rotación":"Mezcla / Refugio"}</b> | Dosis campo: ${dosisCampo} | Aplicaciones/año: ${apps}<br>
     <div style="overflow-x:auto"><table class="tabla"><tr><th>Año</th><th>CL50 P50 (Mediana)</th><th>CL50 Media</th><th>CL50 P90</th><th>IR (vs susceptible)</th><th>Mortalidad con dosis campo</th></tr>${filas}</table></div>
+    <div style="margin-top:16px"><b>💰 Resumen Económico - ${anos} años</b></div>
+    <div style="overflow-x:auto"><table class="tabla"><tr><th>Año</th><th>Mortalidad</th><th>Pérdida por mal control</th><th>Costo control</th><th>Ingreso Neto</th></tr>${filasEcon}</table></div>
+    <div style="margin-top:8px">Pérdida total por resistencia: <b>$${perdidaTotal.toLocaleString('es-MX',{maximumFractionDigits:0})}</b> | Costo total de control: <b>$${costoTotal.toLocaleString('es-MX',{maximumFractionDigits:0})}</b> | Ingreso neto total: <b>$${netoTotal.toLocaleString('es-MX',{maximumFractionDigits:0})}</b></div>
     <div style="margin-top:12px"><b>Prob. de falla en año ${anos}:</b> ${probFalla.toFixed(1)}% de las poblaciones caen por debajo de 80% de mortalidad.</div>
     <div class="bar"><div style="width:${Math.min(100,probFalla)}%"></div></div>
     <div style="font-size:12px;color:#3a4a2a;margin-top:8px">Lectura: P50 es la población típica, P90 es el 10% más resistente. Si P90 se dispara, ahí está el problema aunque la mediana se vea bien. IR = CL50 actual / CL50 susceptible.</div>
