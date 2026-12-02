@@ -73,7 +73,7 @@ body{background-color:#2a4420;background-image: radial-gradient(circle at 20% 20
 
   <div class="seccion">
     <h3>🧪 2. Parámetros Probit del bioensayo</h3>
-    <p style="font-size:13px;color:#3a4a2a;margin:4px 0">Estos son los 2 números que te va a dar tu compa del Probit. Aquí están los sintéticos del piloto.</p>
+    <p style="font-size:13px;color:#3a4a2a;margin:4px 0">Estos son los 2 números que salen del  Probit. Aquí están los sintéticos del piloto.</p>
     <div class="fila3">
       <div><label>CL50 inicial (dosis que mata 50%)</label><input type="number" id="cl50" value="0.35" step="0.01"></div>
       <div><label>Pendiente Probit (slope)</label><input type="number" id="pendiente" value="1.6" step="0.1"></div>
@@ -240,7 +240,7 @@ function simular(){
     <div style="margin-top:12px"><b>Prob. de falla en año ${anos}:</b> ${probFalla.toFixed(1)}% de las poblaciones caen por debajo de 80% de mortalidad.</div>
     <div class="bar"><div style="width:${Math.min(100,probFalla)}%"></div></div>
     <div style="font-size:12px;color:#3a4a2a;margin-top:8px">Lectura: P50 es la población típica, P90 es el 10% más resistente. Si P90 se dispara, ahí está el problema aunque la mediana se vea bien. IR = CL50 actual / CL50 susceptible.</div>
-    <div style="margin-top:10px;background:#fff3b0;padding:10px;border-radius:8px;border:1px solid #b58900"><b>¿Qué le dices al profe?</b> ${diag} La CL50 pasó de ${cl50_0} a ${ultimo.p50.toFixed(3)} en ${anos} años. Eso es un IR de ${irFinal.toFixed(1)}x.</div>
+    <div style="margin-top:10px;background:#fff3b0;padding:10px;border-radius:8px;border:1px solid #b58900"> ${diag} La CL50 pasó de ${cl50_0} a ${ultimo.p50.toFixed(3)} en ${anos} años. Eso es un IR de ${irFinal.toFixed(1)}x.</div>
   `;
   // --- GRÁFICA ---
 let añosLabels = [];
@@ -256,11 +256,8 @@ if(window.miGrafica) window.miGrafica.destroy();
 let ctx = document.getElementById('grafica').getContext('2d');
 window.miGrafica = new Chart(ctx, {
   type: 'line',
-  data: {
-    labels: añosLabels,
-    datasets: [
-      { label: 'CL50 P50 - Típica', data: datosP50, borderColor: '#2a7a10', backgroundColor: '#2a7a10', tension: 0.3 },
-      { label: 'CL50 P90 - Más resistente', data: datosP90, borderColor: '#c0392b', backgroundColor: '#c0392b', tension: 0.3 }
+  data: {labels: añosLabels,datasets: [{ label: 'CL50 P50 - Típica', data: datosP50, borderColor: '#2a7a10', backgroundColor: '#2a7a10', tension: 0.3 },
+  { label: 'CL50 P90 - Más resistente', data: datosP90, borderColor: '#c0392b', backgroundColor: '#c0392b', tension: 0.3 }
     ]
   },
   options: { responsive: true, scales: { y: { beginAtZero: true, title: { display: true, text: 'CL50' } } } }
