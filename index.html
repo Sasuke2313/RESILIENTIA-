@@ -20,45 +20,32 @@ body{background-color:#2a4420;background-image: radial-gradient(circle at 20% 20
   .fila3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
   button{width:100%;padding:14px;margin-top:22px;background:#1a3a0a;color:#f2f5e8;border:2px solid #4a7a2a;border-radius:10px;font-size:19px;font-weight:bold;cursor:pointer;letter-spacing:1px;text-transform:uppercase}
   button:hover{background:#2a5a10}
-  .preset-btn{padding:10px;font-size:14px;letter-spacing:0;text-transform:none;background:#22371a}
   #frase{margin-top:14px;padding:14px;background:#22371a;color:#f2f5e8;border-radius:10px;font-weight:bold;text-align:center;font-size:17px;line-height:1.4}
-  #resultado{margin-top:15px;background:#fffdf2;border:1px solid #4a7a2a;border-radius:10px;padding:15px;font-size:14px;line-height:1.6}
+  #resultado{margin-top:15px;background:#fffdf2;border:1px solid #4a7a2a;border-radius:10px;padding:15px;font-size:14px;line-height:1.6;overflow-x:auto}
   .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:15px}
   .stat{background:#22371a;color:#f2f5e8;border:1px solid #4a7a2a;border-radius:10px;padding:12px;text-align:center}
   .stat span{display:block;color:#b8d98a;font-size:12px}
   .stat b{display:block;font-size:26px;margin-top:4px;color:#fff}
-  table.tabla{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px;background:#fffdf2}
+  table.tabla{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px;background:#fffdf2}
   table.tabla th,table.tabla td{border:1px solid #4a7a2a;padding:8px;text-align:center}
   table.tabla th{background:#22371a;color:#f2f5e8}
-  @media(max-width:600px){.stats{grid-template-columns:repeat(2,1fr)}.fila,.fila3{grid-template-columns:1fr}}
+  @media(max-width:600px){.stats{grid-template-columns:repeat(2,1fr)}.fila,.fila3{grid-template-columns:1fr}.card{padding:14px} table.tabla th, table.tabla td{padding:6px 4px}}
   .bar{height:14px;background:#e0e8d0;border-radius:10px;overflow:hidden;margin-top:4px}
   .bar > div{height:100%;background:#c0392b}
-  /* Que ninguna tabla se salga en teléfono */
-  #resultado{overflow-x:auto}
   #resultado table.tabla{min-width:560px}
-  table.tabla{font-size:12px}
-  @media(max-width:600px){
-  .card{padding:14px}
-  table.tabla th, table.tabla td{padding:6px 4px}
-}
 </style>
 </head>
 <body>
 <div class="card">
   <h1>🌱🐛 Resilientia</h1>
   <div class="subtitle"><b>Resilientia</b> es un simulador Monte Carlo de evolución de resistencia a insecticidas a partir de análisis Probit. Toma CL50 y pendiente de un bioensayo, crea 10,000 poblaciones virtuales y proyecta qué pasa en campo en 5 años si se mantiene la misma estrategia.</div>
-
   <div class="alerta">⚠️ <b>DATOS SINTÉTICOS PARA PILOTO - NO SON DATOS DE CAMPO</b><br>Valores Probit ilustrativos tomados de rangos reportados en literatura. Sirven para validar la lógica. Al subir un PDF Probit real, se usan CL50 y pendiente reales.</div>
 
   <div class="seccion">
     <h3>🐛 1. Plaga x Plaguicida</h3>
     <div class="fila">
-      <div>
-        <label>Plaga</label>
-        <select id="plaga" onchange="cargarCombo()"></select>
-      </div>
-      <div>
-        <label>Plaguicida / Modo de acción</label>
+      <div><label>Plaga</label><select id="plaga" onchange="cargarCombo()"></select></div>
+      <div><label>Plaguicida / Modo de acción</label>
         <select id="plaguicida" onchange="cargarCombo()">
           <option value="piretroide">Piretroide - Lambda-cialotrina (Grupo 3A)</option>
           <option value="organofosforado">Organofosforado - Clorpirifos (Grupo 1B)</option>
@@ -69,7 +56,6 @@ body{background-color:#2a4420;background-image: radial-gradient(circle at 20% 20
     <div id="comboInfo" style="font-size:13px;color:#3a4a2a;margin-top:10px"></div>
   </div>
 
-  <!-- ===== NUEVO: SUBIR PDF PROBIT ===== -->
   <div class="seccion">
     <h3>📄 2A. Sube tu PDF del bioensayo (Probit)</h3>
     <p style="font-size:13px;color:#3a4a2a">Sube el PDF de tu bioensayo. Resilientia busca en el texto CL50 y pendiente / slope y los mete directo a la simulación. Si no los encuentra, los pegas abajo manual.</p>
@@ -124,13 +110,10 @@ body{background-color:#2a4420;background-image: radial-gradient(circle at 20% 20
   <canvas id="grafica" style="width:100%;max-height:300px"></canvas>
   <p style="font-size:12px;color:#3a4a2a">Línea verde = P50 (población típica). Línea roja = P90 (el 10% más resistente). Si la roja se despega, ahí está el problema.</p>
 </div>
-
 <div style="text-align:center;margin-top:18px;font-size:12px;color:#3a4a2a">Christian Lagunes | Victor Almaraz <br>Licencia: GNU General Public License v3.0</div>
 </div>
 
 <script>
-// ===== NUEVO: TOP 30 APRD - SOLO EDITAR AQUÍ =====
-// casos = null significa "pendiente de verificar en APRD", NO inventar.
 const TOP30 = [
   {id:"plutella", nombre:"Plutella xylostella", comun:"Palomilla dorso de diamante", casos:1099, grupo:"AG"},
   {id:"bemisia", nombre:"Bemisia tabaci", comun:"Mosquita blanca", casos:934, grupo:"AG"},
@@ -161,27 +144,23 @@ const TOP30 = [
   {id:"cydia", nombre:"Cydia pomonella", comun:"Palomilla de la manzana", casos:197, grupo:"AG"},
   {id:"earias", nombre:"Earias vittella", comun:"Gusano manchado del algodón", casos:172, grupo:"AG"},
   {id:"chrysoperla", nombre:"Chrysoperla carnea", comun:"Crisopa", casos:165, grupo:"PAR"},
-  {id:"culex_pipiens", nombre:"Culex pipiens pipiens", comun:"Mosquito casero", casos:161, grupo:"MED"},
+  {id:"culex_pipiens", nombre:"Culex pipiens pipiens", comun:"Mosquito casero", casos:161, grupo:"MED"}
 ];
+
 function renderTop30(){
-  // Solo llena el desplegable, sin tabla
   let sel = document.getElementById('plaga');
   sel.innerHTML = TOP30.map(p=>`<option value="${p.id}">${p.comun} - ${p.nombre} (${p.casos} casos)</option>`).join('');
 }
 
-// Matriz sintética Plaga x Plaguicida - PILOTO
 const MATRIZ = {
-  "cogollero|piretroide": {cl50:0.35, pendiente:1.6, cl50Sus:0.08, dosis:0.5, nota:"Cogollero + Piretroide: IR 4.4x - Ya hay presión de selección. En literatura se reporta resistencia a piretroides."},
+  "cogollero|piretroide": {cl50:0.35, pendiente:1.6, cl50Sus:0.08, dosis:0.5, nota:"Cogollero + Piretroide: IR 4.4x - Ya hay presión de selección."},
   "cogollero|organofosforado": {cl50:0.22, pendiente:1.8, cl50Sus:0.10, dosis:0.5, nota:"Cogollero + Organofosforado: IR 2.2x - Resistencia moderada."},
-  "cogollero|diamida": {cl50:0.08, pendiente:2.4, cl50Sus:0.07, dosis:0.3, nota:"Cogollero + Diamida: IR 1.1x - Todavía susceptible. Es la opción de rotación."},
-  "plutella|piretroide": {cl50:1.80, pendiente:1.2, cl50Sus:0.05, dosis:0.5, nota:"Plutella + Piretroide: IR 36x - Resistencia alta, clásica en Plutella. Ya tronó."},
+  "cogollero|diamida": {cl50:0.08, pendiente:2.4, cl50Sus:0.07, dosis:0.3, nota:"Cogollero + Diamida: IR 1.1x - Todavía susceptible."},
+  "plutella|piretroide": {cl50:1.80, pendiente:1.2, cl50Sus:0.05, dosis:0.5, nota:"Plutella + Piretroide: IR 36x - Resistencia alta. Ya tronó."},
   "plutella|organofosforado": {cl50:0.90, pendiente:1.4, cl50Sus:0.06, dosis:0.5, nota:"Plutella + Organofosforado: IR 15x - Resistencia alta."},
   "plutella|diamida": {cl50:0.12, pendiente:2.0, cl50Sus:0.06, dosis:0.3, nota:"Plutella + Diamida: IR 2.0x - Todavía aguanta, pero vigilar."},
-  // Nuevas plagas: si no hay dato Probit, usa el PDF que suba el usuario
-  "rhipicephalus|piretroide": {cl50:0.45, pendiente:1.5, cl50Sus:0.06, dosis:0.5, nota:"Rhipicephalus microplus + Piretroide: 143 casos en APRD - Alta presión. Sube tu PDF para CL50 real."},
-  "aedes|piretroide": {cl50:0.30, pendiente:1.4, cl50Sus:0.05, dosis:0.5, nota:"Aedes aegypti + Piretroide: 53 casos en APRD - Sube tu PDF para CL50 real."},
-  "diaphorina|piretroide": {cl50:0.35, pendiente:1.6, cl50Sus:0.08, dosis:0.5, nota:"Diaphorina citri - Sin CL50 sintético. Sube tu PDF Probit para usar datos reales."},
-  "heliothis|piretroide": {cl50:0.35, pendiente:1.6, cl50Sus:0.08, dosis:0.5, nota:"Heliothis virescens - Sin CL50 sintético. Sube tu PDF Probit para usar datos reales."},
+  "rhipicephalus_microplus|piretroide": {cl50:0.45, pendiente:1.5, cl50Sus:0.06, dosis:0.5, nota:"Rhipicephalus microplus + Piretroide: 562 casos en APRD - Alta presión. Sube tu PDF para CL50 real."},
+  "aedes_aegypti|piretroide": {cl50:0.30, pendiente:1.4, cl50Sus:0.05, dosis:0.5, nota:"Aedes aegypti + Piretroide: 675 casos en APRD - Sube tu PDF para CL50 real."}
 };
 
 function cargarCombo(){
@@ -196,10 +175,9 @@ function cargarCombo(){
   document.getElementById('cl50Sus').value = d.cl50Sus;
   document.getElementById('dosisCampo').value = d.dosis;
   document.getElementById('comboInfo').innerHTML = "<b>"+d.nota+"</b><br>CL50 = "+d.cl50+" | Pendiente = "+d.pendiente+" | IR inicial = "+(d.cl50/d.cl50Sus).toFixed(1)+"x";
+}
 
-// ===== NUEVO: LEER PDF PROBIT =====
 function extraerProbitDeTexto(texto){
-  // Busca CL50, LC50, pendiente, slope
   let mCL50 = texto.match(/(?:CL50|LC50|CL\s*50)\s*[:=]?\s*([0-9]+[.,][0-9]+|[0-9]+)/i);
   let mPend = texto.match(/(?:pendiente|slope)\s*[:=]?\s*([0-9]+[.,][0-9]+|[0-9]+)/i);
   let mSus = texto.match(/(?:susceptible|susc)\s*[^0-9]{0,20}([0-9]+[.,][0-9]+)/i);
@@ -212,7 +190,7 @@ function aplicarProbit(res){
   if(res.cl50) document.getElementById('cl50').value = res.cl50;
   if(res.pend) document.getElementById('pendiente').value = res.pend;
   if(res.sus) document.getElementById('cl50Sus').value = res.sus;
-  document.getElementById('pdfStatus').innerHTML = `<b>✅ Extraído:</b> CL50 = ${res.cl50 ?? 'no encontrado'} | Pendiente = ${res.pend ?? 'no encontrado'} | Susceptible = ${res.sus ?? 'no encontrado'}<br><span style="font-size:12px">Si alguno no se encontró, escríbelo manual arriba y corre la simulación.</span>`;
+  document.getElementById('pdfStatus').innerHTML = `<b>✅ Extraído:</b> CL50 = ${res.cl50 ?? 'no encontrado'} | Pendiente = ${res.pend ?? 'no encontrado'} | Susceptible = ${res.sus ?? 'no encontrado'}`;
 }
 async function leerPDF(){
   let file = document.getElementById('pdfFile').files[0];
@@ -228,8 +206,7 @@ async function leerPDF(){
       let tc = await page.getTextContent();
       full += tc.items.map(it=>it.str).join(" ") + "\n";
     }
-    let res = extraerProbitDeTexto(full);
-    aplicarProbit(res);
+    aplicarProbit(extraerProbitDeTexto(full));
   }catch(e){
     document.getElementById('pdfStatus').innerHTML = "❌ No pude leer el PDF. Pega el texto abajo manual. Error: "+e.message;
   }
@@ -240,7 +217,6 @@ function leerTextoManual(){
   aplicarProbit(extraerProbitDeTexto(t));
 }
 
-// Normal inversa aproximada (Box-Muller)
 function randn(){ let u=0,v=0; while(u===0) u=Math.random(); while(v===0) v=Math.random(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
 
 function simular(){
