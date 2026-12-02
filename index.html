@@ -33,6 +33,22 @@ body{background-color:#2a4420;background-image: radial-gradient(circle at 20% 20
   .bar{height:14px;background:#e0e8d0;border-radius:10px;overflow:hidden;margin-top:4px}
   .bar > div{height:100%;background:#c0392b}
   #resultado table.tabla{min-width:560px}
+  /* PASO 2 - MODO PRODUCTOR */
+  .modoWrap{display:flex;gap:8px;margin-top:16px}
+  .modoWrap button{margin-top:0;padding:10px;font-size:14px;background:#e0e8d0;color:#22371a;border:2px solid #4a7a2a}
+  .modoWrap button.activo{background:#1a3a0a;color:#f2f5e8}
+  #vistaProductor{display:none;margin-top:15px;background:#fffdf2;border:2px solid #4a7a2a;border-radius:12px;padding:16px;text-align:center}
+  #semaforo{font-size:52px;line-height:1;margin:6px 0}
+  #tituloProductor{font-size:26px;font-weight:bold;margin:6px 0}
+  #fraseProductor{font-size:16px;line-height:1.5;color:#22371a;margin-top:8px}
+  #numerosProductor{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;text-align:center}
+  #numerosProductor div{background:#22371a;color:#fff;border-radius:10px;padding:12px}
+  #numerosProductor span{display:block;font-size:12px;color:#b8d98a}
+  #numerosProductor b{display:block;font-size:20px;margin-top:4px}
+  /* PASO 3 - WHATSAPP */
+  #whatsappBox{display:none;margin-top:14px}
+  #btnWhats{width:100%;padding:14px;background:#25D366;color:#fff;border:2px solid #128C4B;border-radius:10px;font-size:17px;font-weight:bold;cursor:pointer;text-transform:uppercase;letter-spacing:1px}
+  #btnWhats:hover{background:#1fb857}
 </style>
 </head>
 <body>
@@ -40,6 +56,13 @@ body{background-color:#2a4420;background-image: radial-gradient(circle at 20% 20
   <h1>🌱🐛 Resilientia</h1>
   <div class="subtitle"><b>Resilientia</b> es un simulador Monte Carlo de evolución de resistencia a insecticidas a partir de análisis Probit. Toma CL50 y pendiente de un bioensayo, crea 10,000 poblaciones virtuales y proyecta qué pasa en campo en 5 años si se mantiene la misma estrategia.</div>
   <div class="alerta">⚠️ <b>DATOS SINTÉTICOS PARA PILOTO - NO SON DATOS DE CAMPO</b><br>Valores Probit ilustrativos tomados de rangos reportados en literatura. Sirven para validar la lógica. Al subir un PDF Probit real, se usan CL50 y pendiente reales.</div>
+
+  <!-- PASO 2 - SELECTOR MODO -->
+  <div class="modoWrap">
+    <button type="button" id="btnTecnico" class="activo" onclick="cambiarModo('tecnico')">🧪 MODO TÉCNICO</button>
+    <button type="button" id="btnProductor" onclick="cambiarModo('productor')">👨‍🌾 MODO PRODUCTOR</button>
+  </div>
+  <div style="font-size:12px;color:#3a4a2a;text-align:center;margin-top:6px">Técnico = CL50, P50, P90 y tablas. Productor = solo semáforo y pesos.</div>
 
   <div class="seccion">
     <h3>🐛 1. Plaga x Plaguicida</h3>
@@ -113,22 +136,70 @@ body{background-color:#2a4420;background-image: radial-gradient(circle at 20% 20
   <button onclick="simular()">🌱 SIMULAR 10,000 POBLACIONES 🌱</button>
   <div id="frase">Elige Plaga + Plaguicida y corre la simulación.</div>
 
-  <div class="stats">
-    <div class="stat"><span>CL50 Año 5 - Mediana (P50)</span><b id="cl50Final">-</b></div>
-    <div class="stat"><span>Índice Resistencia (IR)</span><b id="irFinal">-</b></div>
-    <div class="stat"><span>Prob. de Falla en campo</span><b id="falla">-</b></div>
-    <div class="stat"><span>Mortalidad Año 5</span><b id="mortFinal">-</b></div>
+  <!-- PASO 2 - VISTA PRODUCTOR -->
+  <div id="vistaProductor">
+    <div id="semaforo">🟢</div>
+    <div id="tituloProductor">TODAVÍA AGUANTA</div>
+    <div id="fraseProductor"></div>
+    <div id="numerosProductor">
+      <div><span>En el año 5, el líquido mata</span><b id="prodMort">-</b></div>
+      <div><span>Vas a perder por no controlar</span><b id="prodPerdida">-</b></div>
+      <div><span>Vas a gastar en control</span><b id="prodCosto">-</b></div>
+      <div><span>Te queda limpio en total</span><b id="prodNeto">-</b></div>
+    </div>
+    <div style="font-size:12px;color:#3a4a2a;margin-top:10px">Si el semáforo está en rojo, hay que cambiar de líquido ya. Pregunta a tu ingeniero por la rotación.</div>
   </div>
-  <div id="resultado"></div>
-  <div class="seccion">
-  <h3>📈 Evolución de la CL50</h3>
-  <canvas id="grafica" style="width:100%;max-height:300px"></canvas>
-  <p style="font-size:12px;color:#3a4a2a">Línea verde = P50 (población típica). Línea roja = P90 (el 10% más resistente). Si la roja se despega, ahí está el problema.</p>
-</div>
+
+  <!-- BLOQUE TECNICO -->
+  <div id="bloqueTecnico">
+    <div class="stats">
+      <div class="stat"><span>CL50 Año 5 - Mediana (P50)</span><b id="cl50Final">-</b></div>
+      <div class="stat"><span>Índice Resistencia (IR)</span><b id="irFinal">-</b></div>
+      <div class="stat"><span>Prob. de Falla en campo</span><b id="falla">-</b></div>
+      <div class="stat"><span>Mortalidad Año 5</span><b id="mortFinal">-</b></div>
+    </div>
+    <div id="resultado"></div>
+    <div class="seccion">
+    <h3>📈 Evolución de la CL50</h3>
+    <canvas id="grafica" style="width:100%;max-height:300px"></canvas>
+    <p style="font-size:12px;color:#3a4a2a">Línea verde = P50 (población típica). Línea roja = P90 (el 10% más resistente). Si la roja se despega, ahí está el problema.</p>
+    </div>
+  </div>
+
+  <!-- PASO 3 - SOLO WHATSAPP -->
+  <div id="whatsappBox">
+    <button type="button" id="btnWhats" onclick="compartirWhatsApp()">💬 MANDAR RESUMEN POR WHATSAPP</button>
+    <div style="font-size:12px;color:#3a4a2a;text-align:center;margin-top:6px">Te abre WhatsApp con el resumen ya escrito, listo para mandar.</div>
+  </div>
+
 <div style="text-align:center;margin-top:18px;font-size:12px;color:#3a4a2a">Christian Lagunes | Victor Almaraz <br>Licencia: GNU General Public License v3.0</div>
 </div>
 
 <script>
+let modoActual = 'tecnico';
+let ultimoResumen = null;
+
+function cambiarModo(modo){
+  modoActual = modo;
+  document.getElementById('btnTecnico').classList.toggle('activo', modo==='tecnico');
+  document.getElementById('btnProductor').classList.toggle('activo', modo==='productor');
+  aplicarVista();
+}
+function aplicarVista(){
+  let hay = !!ultimoResumen;
+  let esProd = modoActual==='productor';
+  document.getElementById('vistaProductor').style.display = (esProd && hay) ? 'block' : 'none';
+  document.getElementById('bloqueTecnico').style.display = esProd ? 'none' : 'block';
+  // WhatsApp se muestra en los dos modos una vez que hay resultado
+  document.getElementById('whatsappBox').style.display = hay ? 'block' : 'none';
+  // Frase corta arriba: en productor, que sea en pesos, no técnica
+  if(hay && esProd){
+    document.getElementById('frase').textContent = ultimoResumen.fraseProductorCorta;
+  } else if(hay){
+    document.getElementById('frase').textContent = ultimoResumen.diag;
+  }
+}
+
 const TOP30 = [
   {id:"plutella", nombre:"Plutella xylostella", comun:"Palomilla dorso de diamante", casos:1099, grupo:"AG"},
   {id:"bemisia", nombre:"Bemisia tabaci", comun:"Mosquita blanca", casos:934, grupo:"AG"},
@@ -234,6 +305,14 @@ function leerTextoManual(){
 
 function randn(){ let u=0,v=0; while(u===0) u=Math.random(); while(v===0) v=Math.random(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
 
+// PASO 3 - WHATSAPP
+function compartirWhatsApp(){
+  if(!ultimoResumen){ alert("Primero corre la simulación."); return; }
+  let texto = ultimoResumen.textoWhats;
+  window.open("https://wa.me/?text=" + encodeURIComponent(texto), "_blank");
+}
+function formatoPesos(n){ return "$" + n.toLocaleString('es-MX',{maximumFractionDigits:0}); }
+
 function simular(){
   let cl50_0 = parseFloat(document.getElementById('cl50').value)||0.35;
   let pendiente = parseFloat(document.getElementById('pendiente').value)||1.6;
@@ -299,7 +378,6 @@ function simular(){
     let mort = 1 / (1 + Math.pow(st.p50 / Math.max(0.01,dosisEf), pendiente))*100;
     let color = mort>=80?"#27ae60":mort>=60?"#f39c12":"#c0392b";
     filas += `<tr><td><b>Año ${a}</b></td><td>${st.p50.toFixed(3)}</td><td>${st.media.toFixed(3)}</td><td>${st.p90.toFixed(3)}</td><td>${ir.toFixed(1)}x</td><td style="color:${color}"><b>${mort.toFixed(1)}%</b></td></tr>`;
-    // Económico por año - Año 0 no cuenta costo ni pérdida, es punto de partida
     if(a>0){
       let perdidaAno = (1 - mort/100) * ingresoPotencial;
       let costoAno = (apps * costoAplic * ha) + costoMon + (manejo!=="misma" ? costoRotar * ha : 0);
@@ -322,9 +400,41 @@ function simular(){
     : "🟢 TODAVÍA AGUANTA - La estrategia sigue controlando, pero sigue monitoreando.";
   document.getElementById('frase').textContent = diag;
   let netoTotal = ingresoPotencial*anos - perdidaTotal - costoTotal;
+
+  // ===== PASO 2 - RESUMEN PRODUCTOR =====
+  let plagaTxt = document.getElementById('plaga').options[document.getElementById('plaga').selectedIndex].text;
+  let plagTxt = document.getElementById('plaguicida').options[document.getElementById('plaguicida').selectedIndex].text;
+  let manejoTxt = manejo==="misma"?"Sin rotación":manejo==="rotacion"?"Con rotación":"Mezcla / Refugio";
+  let sema, tituloProd, fraseProd, fraseCorta;
+  if(probFalla>=50){
+    sema="🔴"; tituloProd="YA VALIÓ, ROTA YA";
+    fraseProd = `Si sigues echando el mismo líquido, en ${anos} años vas a perder ${formatoPesos(perdidaTotal)} porque ya casi no mata al bicho. Vas a gastar ${formatoPesos(costoTotal)} en control y te va a quedar ${formatoPesos(netoTotal)}. Hay que cambiar de líquido ya.`;
+    fraseCorta = "🔴 YA VALIÓ, ROTA YA - Vas a perder " + formatoPesos(perdidaTotal) + " si sigues así.";
+  } else if(probFalla>=20){
+    sema="🟡"; tituloProd="OJO, YA EMPIEZA A FALLAR";
+    fraseProd = `Todavía jala, pero ya se está acabando. En ${anos} años vas a perder ${formatoPesos(perdidaTotal)} por mal control. Empieza a planear el cambio de líquido antes de que sea tarde.`;
+    fraseCorta = "🟡 OJO, YA EMPIEZA A FALLAR - Vas a perder " + formatoPesos(perdidaTotal) + " en " + anos + " años.";
+  } else {
+    sema="🟢"; tituloProd="TODAVÍA AGUANTA";
+    fraseProd = `Tu líquido todavía mata bien. En ${anos} años vas a perder solo ${formatoPesos(perdidaTotal)} por bicho que sobrevive. Sigue monitoreando y no abuses del mismo producto.`;
+    fraseCorta = "🟢 TODAVÍA AGUANTA - Vas a perder solo " + formatoPesos(perdidaTotal) + " en " + anos + " años.";
+  }
+  document.getElementById('semaforo').textContent = sema;
+  document.getElementById('tituloProductor').textContent = tituloProd;
+  document.getElementById('fraseProductor').textContent = fraseProd;
+  document.getElementById('prodMort').textContent = mortFinal.toFixed(1)+"%";
+  document.getElementById('prodPerdida').textContent = formatoPesos(perdidaTotal);
+  document.getElementById('prodCosto').textContent = formatoPesos(costoTotal);
+  document.getElementById('prodNeto').textContent = formatoPesos(netoTotal);
+
+  // ===== PASO 3 - TEXTO WHATSAPP YA HECHO =====
+  let textoWhats = `🌱🐛 RESILIENTIA - Resultado\n\nPlaga: ${plagaTxt}\nLíquido: ${plagTxt}\nManejo: ${manejoTxt} - ${ha} ha - ${anos} años\n\n${sema} ${tituloProd}\nEn el año ${anos}, el líquido mata al ${mortFinal.toFixed(1)}%.\nProb. de falla: ${probFalla.toFixed(1)}%\n\n💰 En ${anos} años:\n- Pierdes por no controlar: ${formatoPesos(perdidaTotal)}\n- Gastas en control: ${formatoPesos(costoTotal)}\n- Te queda limpio: ${formatoPesos(netoTotal)}\n\n${fraseProd}\n\nSimulado con ${sims.toLocaleString()} poblaciones virtuales.`;
+  ultimoResumen = {diag: diag, fraseProductorCorta: fraseCorta, textoWhats: textoWhats};
+  aplicarVista();
+
   document.getElementById('resultado').innerHTML = `
     <b>Proyección ${anos} años - ${sims.toLocaleString()} poblaciones simuladas</b><br>
-    Manejo: <b>${manejo==="misma"?"Sin rotación":manejo==="rotacion"?"Con rotación":"Mezcla / Refugio"}</b> | Dosis campo: ${dosisCampo} | Aplicaciones/año: ${apps}<br>
+    Manejo: <b>${manejoTxt}</b> | Dosis campo: ${dosisCampo} | Aplicaciones/año: ${apps}<br>
     <div style="overflow-x:auto"><table class="tabla"><tr><th>Año</th><th>CL50 P50 (Mediana)</th><th>CL50 Media</th><th>CL50 P90</th><th>IR (vs susceptible)</th><th>Mortalidad con dosis campo</th></tr>${filas}</table></div>
     <div style="margin-top:16px"><b>💰 Resumen Económico - ${anos} años</b></div>
     <div style="overflow-x:auto"><table class="tabla"><tr><th>Año</th><th>Mortalidad</th><th>Pérdida por mal control</th><th>Costo control</th><th>Ingreso Neto</th></tr>${filasEcon}</table></div>
