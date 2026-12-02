@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Resilientia - Simulador de Resistencia a Insecticidas</title>
+<style>
+  body{font-family:Georgia,serif;margin:0;padding:20px;color:#1a2b1a;background:#14210f;background-image:radial-gradient(circle at 15% 10%, rgba(140,200,80,.3) 0, rgba(140,200,80,0) 35%),repeating-linear-gradient(90deg, #22371a 0 42px, #1a2b14 42px 44px, #2a4420 44px 86px)}
+  .card{max-width:900px;margin:30px auto 20px;background:#f2f5e8;padding:28px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.6), inset 0 0 0 3px #4a7a2a, inset 0 0 0 6px #f2f5e8, inset 0 0 0 8px #2a4420}
+  h1{text-align:center;color:#1a3a0a;margin:5px 0 2px;font-size:34px;letter-spacing:1px;text-transform:uppercase}
+  .subtitle{text-align:center;color:#3a4a2a;margin-top:10px;font-size:15px;line-height:1.5;font-style:italic}
+  .alerta{background:#fff3b0;border:2px solid #b58900;border-radius:10px;padding:12px;font-size:13px;line-height:1.5;margin-top:16px;text-align:center}
+  .seccion{margin-top:22px;padding:14px;background:rgba(255,255,255,.6);border:1px solid #4a7a2a;border-radius:10px}
+  .seccion h3{margin:0 0 8px;color:#1a3a0a;border-bottom:2px solid #4a7a2a;padding-bottom:6px}
+  label{font-weight:bold;display:block;margin-top:12px;color:#22371a;font-size:14px}
+  select,input[type="number"]{width:100%;padding:10px;margin-top:5px;border:2px solid #4a7a2a;border-radius:8px;font-size:15px;box-sizing:border-box;background:#fffdf2;font-family:Georgia,serif}
+  .fila{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .fila3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  button{width:100%;padding:14px;margin-top:22px;background:#1a3a0a;color:#f2f5e8;border:2px solid #4a7a2a;border-radius:10px;font-size:19px;font-weight:bold;cursor:pointer;letter-spacing:1px;text-transform:uppercase}
+  button:hover{background:#2a5a10}
+  .preset-btn{padding:10px;font-size:14px;letter-spacing:0;text-transform:none;background:#22371a}
+  #frase{margin-top:14px;padding:14px;background:#22371a;color:#f2f5e8;border-radius:10px;font-weight:bold;text-align:center;font-size:17px;line-height:1.4}
+  #resultado{margin-top:15px;background:#fffdf2;border:1px solid #4a7a2a;border-radius:10px;padding:15px;font-size:14px;line-height:1.6}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:15px}
+  .stat{background:#22371a;color:#f2f5e8;border:1px solid #4a7a2a;border-radius:10px;padding:12px;text-align:center}
+  .stat span{display:block;color:#b8d98a;font-size:12px}
+  .stat b{display:block;font-size:26px;margin-top:4px;color:#fff}
+  table.tabla{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px;background:#fffdf2}
+  table.tabla th,table.tabla td{border:1px solid #4a7a2a;padding:8px;text-align:center}
+  table.tabla th{background:#22371a;color:#f2f5e8}
+  @media(max-width:600px){.stats{grid-template-columns:repeat(2,1fr)}.fila,.fila3{grid-template-columns:1fr}}
+  .bar{height:14px;background:#e0e8d0;border-radius:10px;overflow:hidden;margin-top:4px}
+  .bar > div{height:100%;background:#c0392b}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>🌱 Resilientia</h1>
+  <div class="subtitle"><b>Resilientia</b> es un simulador Monte Carlo de evolución de resistencia a insecticidas a partir de análisis Probit. Toma CL50 y pendiente de un bioensayo, crea 10,000 poblaciones virtuales y proyecta qué pasa en campo en 5 años si se mantiene la misma estrategia.</div>
+
+  <div class="alerta">⚠️ <b>DATOS SINTÉTICOS PARA PILOTO - NO SON DATOS DE CAMPO</b><br>Valores Probit ilustrativos tomados de rangos reportados en literatura. Sirven para validar la lógica. Al integrar un Probit real, solo se cambian CL50 y pendiente.</div>
+
+  <div class="seccion">
+    <h3>🐛 1. Plaga x Plaguicida</h3>
+    <div class="fila">
+      <div>
+        <label>Plaga</label>
+        <select id="plaga" onchange="cargarCombo()">
+          <option value="cogollero">Cogollero - <i>Spodoptera frugiperda</i></option>
+          <option value="plutella">Palomilla dorso de diamante - <i>Plutella xylostella</i></option>
+        </select>
+      </div>
+      <div>
+        <label>Plaguicida / Modo de acción</label>
+        <select id="plaguicida" onchange="cargarCombo()">
+          <option value="piretroide">Piretroide - Lambda-cialotrina (Grupo 3A)</option>
+          <option value="organofosforado">Organofosforado - Clorpirifos (Grupo 1B)</option>
+          <option value="diamida">Diamida - Clorantraniliprol (Grupo 28)</option>
+        </select>
+      </div>
+    </div>
+    <div id="comboInfo" style="font-size:13px;color:#3a4a2a;margin-top:10px"></div>
+    <div class="fila">
+      <button type="button" class="preset-btn" onclick="presetRapido('cogollero','piretroide')">Cogollero + Piretroide - Ya hay bronca</button>
+      <button type="button" class="preset-btn" onclick="presetRapido('plutella','piretroide')">Plutella + Piretroide - Ya tronó</button>
+    </div>
+    <div class="fila">
+      <button type="button" class="preset-btn" onclick="presetRapido('cogollero','diamida')">Cogollero + Diamida - Todavía limpio</button>
+      <button type="button" class="preset-btn" onclick="presetRapido('plutella','diamida')">Plutella + Diamida - Todavía aguanta</button>
+    </div>
+  </div>
+
+  <div class="seccion">
+    <h3>🧪 2. Parámetros Probit del bioensayo</h3>
+    <p style="font-size:13px;color:#3a4a2a;margin:4px 0">Estos son los 2 números que te va a dar tu compa del Probit. Aquí están los sintéticos del piloto.</p>
+    <div class="fila3">
+      <div><label>CL50 inicial (dosis que mata 50%)</label><input type="number" id="cl50" value="0.35" step="0.01"></div>
+      <div><label>Pendiente Probit (slope)</label><input type="number" id="pendiente" value="1.6" step="0.1"></div>
+      <div><label>CL50 cepa susceptible (referencia)</label><input type="number" id="cl50Sus" value="0.08" step="0.01"></div>
+    </div>
+    <div class="fila3">
+      <div><label>Dosis de campo aplicada</label><input type="number" id="dosisCampo" value="0.5" step="0.05"></div>
+      <div><label>Disipación por generación (%)</label><input type="number" id="disipacion" value="15" min="0" max="80"></div>
+      <div><label>Aplicaciones por año</label><input type="number" id="appsAno" value="4" min="1" max="12"></div>
+    </div>
+    <div class="fila">
+      <div><label>Estrategia / Manejo</label>
+        <select id="manejo">
+          <option value="misma" selected>Sin rotación - Siempre el mismo plaguicida</option>
+          <option value="rotacion">Rotación - Alterna modo de acción cada año</option>
+          <option value="mezcla">Mezcla / Refugio - Reduce presión de selección 40%</option>
+        </select>
+      </div>
+      <div><label>Años a proyectar</label><input type="number" id="anos" value="5" min="1" max="10"></div>
+    </div>
+  </div>
+
+  <label>Número de simulaciones (poblaciones virtuales):</label>
+  <input type="number" id="simulaciones" value="10000" min="100" max="20000">
+  <button onclick="simular()">🌱 SIMULAR 10,000 POBLACIONES 🌱</button>
+  <div id="frase">Elige Plaga + Plaguicida y corre la simulación.</div>
+
+  <div class="stats">
+    <div class="stat"><span>CL50 Año 5 - Mediana (P50)</span><b id="cl50Final">-</b></div>
+    <div class="stat"><span>Índice Resistencia (IR)</span><b id="irFinal">-</b></div>
+    <div class="stat"><span>Prob. de Falla en campo</span><b id="falla">-</b></div>
+    <div class="stat"><span>Mortalidad Año 5</span><b id="mortFinal">-</b></div>
+  </div>
+  <div id="resultado"></div>
+  <div style="text-align:center;margin-top:18px;font-size:12px;color:#3a4a2a">Resilientia - Proyecto académico DDR Texcoco, Estado de México<br>Licencia: GNU General Public License v3.0</div>
+</div>
+
+<script>
+// Matriz sintética Plaga x Plaguicida - PILOTO
+const MATRIZ = {
+  "cogollero|piretroide": {cl50:0.35, pendiente:1.6, cl50Sus:0.08, dosis:0.5, nota:"Cogollero + Piretroide: IR 4.4x - Ya hay presión de selección. En literatura se reporta resistencia a piretroides."},
+  "cogollero|organofosforado": {cl50:0.22, pendiente:1.8, cl50Sus:0.10, dosis:0.5, nota:"Cogollero + Organofosforado: IR 2.2x - Resistencia moderada."},
+  "cogollero|diamida": {cl50:0.08, pendiente:2.4, cl50Sus:0.07, dosis:0.3, nota:"Cogollero + Diamida: IR 1.1x - Todavía susceptible. Es la opción de rotación."},
+  "plutella|piretroide": {cl50:1.80, pendiente:1.2, cl50Sus:0.05, dosis:0.5, nota:"Plutella + Piretroide: IR 36x - Resistencia alta, clásica en Plutella. Ya tronó."},
+  "plutella|organofosforado": {cl50:0.90, pendiente:1.4, cl50Sus:0.06, dosis:0.5, nota:"Plutella + Organofosforado: IR 15x - Resistencia alta."},
+  "plutella|diamida": {cl50:0.12, pendiente:2.0, cl50Sus:0.06, dosis:0.3, nota:"Plutella + Diamida: IR 2.0x - Todavía aguanta, pero vigilar."}
+};
+
+function cargarCombo(){
+  let k = document.getElementById('plaga').value + "|" + document.getElementById('plaguicida').value;
+  let d = MATRIZ[k];
+  if(!d) return;
+  document.getElementById('cl50').value = d.cl50;
+  document.getElementById('pendiente').value = d.pendiente;
+  document.getElementById('cl50Sus').value = d.cl50Sus;
+  document.getElementById('dosisCampo').value = d.dosis;
+  document.getElementById('comboInfo').innerHTML = "<b>"+d.nota+"</b><br>CL50 = "+d.cl50+" | Pendiente = "+d.pendiente+" | IR inicial = "+(d.cl50/d.cl50Sus).toFixed(1)+"x";
+}
+function presetRapido(plaga, plag){
+  document.getElementById('plaga').value = plaga;
+  document.getElementById('plaguicida').value = plag;
+  cargarCombo();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+// Normal inversa aproximada (Box-Muller)
+function randn(){ let u=0,v=0; while(u===0) u=Math.random(); while(v===0) v=Math.random(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+
+function simular(){
+  let cl50_0 = parseFloat(document.getElementById('cl50').value)||0.35;
+  let pendiente = parseFloat(document.getElementById('pendiente').value)||1.6;
+  let cl50Sus = parseFloat(document.getElementById('cl50Sus').value)||0.08;
+  let dosisCampo = parseFloat(document.getElementById('dosisCampo').value)||0.5;
+  let disip = (parseFloat(document.getElementById('disipacion').value)||15)/100;
+  let apps = parseInt(document.getElementById('appsAno').value)||4;
+  let anos = parseInt(document.getElementById('anos').value)||5;
+  let manejo = document.getElementById('manejo').value;
+  let sims = parseInt(document.getElementById('simulaciones').value)||10000;
+
+  // sigma lognormal a partir de pendiente Probit: sigma = 1 / pendiente
+  let sigma = 1 / pendiente;
+  let factorManejo = manejo==="misma"?1 : manejo==="rotacion"?0.55 : 0.6; // rotación / refugio reduce presión
+  let heredabilidad = 0.35 * factorManejo; // qué tanto sube la CL50 por generación
+
+  let porAno = [];
+  for(let a=0;a<=anos;a++) porAno.push([]);
+
+  let fallas = 0;
+  for(let s=0;s<sims;s++){
+    let logCL50 = Math.log(cl50_0) + randn()*sigma*0.4; // variación inicial entre poblaciones
+    let cl50 = Math.exp(logCL50);
+    porAno[0].push(cl50);
+    let fallaEsta = false;
+    for(let ano=1; ano<=anos; ano++){
+      // Cada aplicación selecciona: los más tolerantes sobreviven y se reproducen
+      for(let ap=0; ap<apps; ap++){
+        // Mortalidad con modelo Probit logístico: p = 1 / (1 + (CL50/dosis_efectiva)^pendiente )
+        // Dosis efectiva baja por disipación
+        let dosisEf = dosisCampo * (1 - disip);
+        // Selección: si dosis < CL50, sobreviven muchos, CL50 sube más
+        let mortalidad = 1 / (1 + Math.pow(cl50 / Math.max(0.01,dosisEf), pendiente));
+        // Respuesta a selección: logCL50 sube proporcional a (1 - mortalidad) = sobrevivientes
+        let delta = heredabilidad * (1 - mortalidad) * 0.22 + randn()*0.03;
+        logCL50 += Math.max(0, delta);
+        cl50 = Math.exp(logCL50);
+      }
+      porAno[ano].push(cl50);
+      // Falla si en año 5 mortalidad < 80%
+      if(ano===anos){
+        let dosisEf = dosisCampo * (1 - disip);
+        let mort = 1 / (1 + Math.pow(cl50 / Math.max(0.01,dosisEf), pendiente));
+        if(mort < 0.80){ fallas++; fallaEsta=true; }
+      }
+    }
+  }
+
+  function stats(arr){
+    let o=[...arr].sort((a,b)=>a-b);
+    let p50=o[Math.floor(o.length*0.5)];
+    let p90=o[Math.floor(o.length*0.9)];
+    let media=o.reduce((a,b)=>a+b,0)/o.length;
+    return {p50, p90, media};
+  }
+
+  let filas="";
+  let ultimo = null;
+  for(let a=0;a<=anos;a++){
+    let st=stats(porAno[a]);
+    if(a===anos) ultimo=st;
+    let ir = st.p50 / cl50Sus;
+    let dosisEf = dosisCampo * (1 - disip);
+    let mort = 1 / (1 + Math.pow(st.p50 / Math.max(0.01,dosisEf), pendiente))*100;
+    let color = mort>=80?"#27ae60":mort>=60?"#f39c12":"#c0392b";
+    filas += `<tr><td><b>Año ${a}</b></td><td>${st.p50.toFixed(3)}</td><td>${st.media.toFixed(3)}</td><td>${st.p90.toFixed(3)}</td><td>${ir.toFixed(1)}x</td><td style="color:${color}"><b>${mort.toFixed(1)}%</b></td></tr>`;
+  }
+
+  let irFinal = ultimo.p50 / cl50Sus;
+  let dosisEf = dosisCampo * (1 - disip);
+  let mortFinal = 1 / (1 + Math.pow(ultimo.p50 / Math.max(0.01,dosisEf), pendiente))*100;
+  let probFalla = fallas / sims * 100;
+
+  document.getElementById('cl50Final').textContent = ultimo.p50.toFixed(3);
+  document.getElementById('irFinal').textContent = irFinal.toFixed(1)+"x";
+  document.getElementById('falla').textContent = probFalla.toFixed(1)+"%";
+  document.getElementById('mortFinal').textContent = mortFinal.toFixed(1)+"%";
+
+  let diag = probFalla>=50 ? "🔴 FALLA PROBABLE - Esta estrategia ya no aguanta. Hay que rotar modo de acción."
+    : probFalla>=20 ? "🟡 RIESGO - En 1 de cada "+Math.max(1,Math.round(100/Math.max(1,probFalla)))+" simulaciones falla. Empieza a planear rotación."
+    : "🟢 TODAVÍA AGUANTA - La estrategia sigue controlando, pero sigue monitoreando.";
+
+  document.getElementById('frase').textContent = diag;
+
+  document.getElementById('resultado').innerHTML = `
+    <b>Proyección ${anos} años - ${sims.toLocaleString()} poblaciones simuladas</b><br>
+    Manejo: <b>${manejo==="misma"?"Sin rotación":manejo==="rotacion"?"Con rotación":"Mezcla / Refugio"}</b> | Dosis campo: ${dosisCampo} | Aplicaciones/año: ${apps}<br>
+    <table class="tabla"><tr><th>Año</th><th>CL50 P50 (Mediana)</th><th>CL50 Media</th><th>CL50 P90</th><th>IR (vs susceptible)</th><th>Mortalidad con dosis campo</th></tr>${filas}</table>
+    <div style="margin-top:12px"><b>Prob. de falla en año ${anos}:</b> ${probFalla.toFixed(1)}% de las poblaciones caen por debajo de 80% de mortalidad.</div>
+    <div class="bar"><div style="width:${Math.min(100,probFalla)}%"></div></div>
+    <div style="font-size:12px;color:#3a4a2a;margin-top:8px">Lectura: P50 es la población típica, P90 es el 10% más resistente. Si P90 se dispara, ahí está el problema aunque la mediana se vea bien. IR = CL50 actual / CL50 susceptible.</div>
+    <div style="margin-top:10px;background:#fff3b0;padding:10px;border-radius:8px;border:1px solid #b58900"><b>¿Qué le dices al profe?</b> ${diag} La CL50 pasó de ${cl50_0} a ${ultimo.p50.toFixed(3)} en ${anos} años. Eso es un IR de ${irFinal.toFixed(1)}x.</div>
+  `;
+}
+cargarCombo();
+</script>
+</body>
+</html>
