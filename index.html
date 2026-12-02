@@ -33,11 +33,19 @@ body{background-color:#2a4420;background-image: radial-gradient(circle at 20% 20
   @media(max-width:600px){.stats{grid-template-columns:repeat(2,1fr)}.fila,.fila3{grid-template-columns:1fr}}
   .bar{height:14px;background:#e0e8d0;border-radius:10px;overflow:hidden;margin-top:4px}
   .bar > div{height:100%;background:#c0392b}
+  /* Que ninguna tabla se salga en teléfono */
+  #resultado{overflow-x:auto}
+  #resultado table.tabla{min-width:560px}
+  table.tabla{font-size:12px}
+  @media(max-width:600px){
+  .card{padding:14px}
+  table.tabla th, table.tabla td{padding:6px 4px}
+}
 </style>
 </head>
 <body>
 <div class="card">
-  <h1>🌱 Resilientia</h1>
+  <h1>🌱🐛 Resilientia</h1>
   <div class="subtitle"><b>Resilientia</b> es un simulador Monte Carlo de evolución de resistencia a insecticidas a partir de análisis Probit. Toma CL50 y pendiente de un bioensayo, crea 10,000 poblaciones virtuales y proyecta qué pasa en campo en 5 años si se mantiene la misma estrategia.</div>
 
   <div class="alerta">⚠️ <b>DATOS SINTÉTICOS PARA PILOTO - NO SON DATOS DE CAMPO</b><br>Valores Probit ilustrativos tomados de rangos reportados en literatura. Sirven para validar la lógica. Al subir un PDF Probit real, se usan CL50 y pendiente reales.</div>
@@ -59,18 +67,6 @@ body{background-color:#2a4420;background-image: radial-gradient(circle at 20% 20
       </div>
     </div>
     <div id="comboInfo" style="font-size:13px;color:#3a4a2a;margin-top:10px"></div>
-    <div class="fila">
-      <button type="button" class="preset-btn" onclick="presetRapido('cogollero','piretroide')">Cogollero + Piretroide - Ya hay bronca</button>
-      <button type="button" class="preset-btn" onclick="presetRapido('plutella','piretroide')">Plutella + Piretroide - Ya tronó</button>
-    </div>
-    <div class="fila">
-      <button type="button" class="preset-btn" onclick="presetRapido('cogollero','diamida')">Cogollero + Diamida - Todavía limpio</button>
-      <button type="button" class="preset-btn" onclick="presetRapido('plutella','diamida')">Plutella + Diamida - Todavía aguanta</button>
-    </div>
-    <div class="fila">
-      <button type="button" class="preset-btn" onclick="presetRapido('rhipicephalus','piretroide')">Rhipicephalus + Piretroide - 143 casos</button>
-      <button type="button" class="preset-btn" onclick="presetRapido('aedes','piretroide')">Aedes aegypti + Piretroide - 53 casos</button>
-    </div>
   </div>
 
   <!-- ===== NUEVO: SUBIR PDF PROBIT ===== -->
@@ -129,7 +125,7 @@ body{background-color:#2a4420;background-image: radial-gradient(circle at 20% 20
   <p style="font-size:12px;color:#3a4a2a">Línea verde = P50 (población típica). Línea roja = P90 (el 10% más resistente). Si la roja se despega, ahí está el problema.</p>
 </div>
 
-<div style="text-align:center;margin-top:18px;font-size:12px;color:#3a4a2a">Christian Lagunes | Victor Almaraz - Resilientia - <br>Licencia: GNU General Public License v3.0</div>
+<div style="text-align:center;margin-top:18px;font-size:12px;color:#3a4a2a">Christian Lagunes | Victor Almaraz <br>Licencia: GNU General Public License v3.0</div>
 </div>
 
 <script>
@@ -200,13 +196,6 @@ function cargarCombo(){
   document.getElementById('cl50Sus').value = d.cl50Sus;
   document.getElementById('dosisCampo').value = d.dosis;
   document.getElementById('comboInfo').innerHTML = "<b>"+d.nota+"</b><br>CL50 = "+d.cl50+" | Pendiente = "+d.pendiente+" | IR inicial = "+(d.cl50/d.cl50Sus).toFixed(1)+"x";
-}
-function presetRapido(plaga, plag){
-  document.getElementById('plaga').value = plaga;
-  document.getElementById('plaguicida').value = plag;
-  cargarCombo();
-  window.scrollTo({top:0, behavior:'smooth'});
-}
 
 // ===== NUEVO: LEER PDF PROBIT =====
 function extraerProbitDeTexto(texto){
@@ -323,7 +312,7 @@ function simular(){
   document.getElementById('resultado').innerHTML = `
     <b>Proyección ${anos} años - ${sims.toLocaleString()} poblaciones simuladas</b><br>
     Manejo: <b>${manejo==="misma"?"Sin rotación":manejo==="rotacion"?"Con rotación":"Mezcla / Refugio"}</b> | Dosis campo: ${dosisCampo} | Aplicaciones/año: ${apps}<br>
-    <table class="tabla"><tr><th>Año</th><th>CL50 P50 (Mediana)</th><th>CL50 Media</th><th>CL50 P90</th><th>IR (vs susceptible)</th><th>Mortalidad con dosis campo</th></tr>${filas}</table>
+    <div style="overflow-x:auto"><table class="tabla"><tr><th>Año</th><th>CL50 P50 (Mediana)</th><th>CL50 Media</th><th>CL50 P90</th><th>IR (vs susceptible)</th><th>Mortalidad con dosis campo</th></tr>${filas}</table></div>
     <div style="margin-top:12px"><b>Prob. de falla en año ${anos}:</b> ${probFalla.toFixed(1)}% de las poblaciones caen por debajo de 80% de mortalidad.</div>
     <div class="bar"><div style="width:${Math.min(100,probFalla)}%"></div></div>
     <div style="font-size:12px;color:#3a4a2a;margin-top:8px">Lectura: P50 es la población típica, P90 es el 10% más resistente. Si P90 se dispara, ahí está el problema aunque la mediana se vea bien. IR = CL50 actual / CL50 susceptible.</div>
