@@ -4,8 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Resilientia - Simulador de Resistencia a Insecticidas</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
-  body{font-family:Georgia,serif;margin:0;padding:20px;color:#1a2b1a;background:#14210f;background-image:radial-gradient(circle at 15% 10%, rgba(140,200,80,.3) 0, rgba(140,200,80,0) 35%),repeating-linear-gradient(90deg, #22371a 0 42px, #1a2b14 42px 44px, #2a4420 44px 86px)}
+body{background-color:#2a4420;background-image: radial-gradient(circle at 20% 20%, #4a7a2a 0, transparent 30%),radial-gradient(circle at 80% 30%, #6a9a3a 0, transparent 30%),radial-gradient(circle at 50% 80%, #1a3a0a 0, transparent 40%);}
   .card{max-width:900px;margin:30px auto 20px;background:#f2f5e8;padding:28px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.6), inset 0 0 0 3px #4a7a2a, inset 0 0 0 6px #f2f5e8, inset 0 0 0 8px #2a4420}
   h1{text-align:center;color:#1a3a0a;margin:5px 0 2px;font-size:34px;letter-spacing:1px;text-transform:uppercase}
   .subtitle{text-align:center;color:#3a4a2a;margin-top:10px;font-size:15px;line-height:1.5;font-style:italic}
@@ -107,7 +108,14 @@
     <div class="stat"><span>Mortalidad Año 5</span><b id="mortFinal">-</b></div>
   </div>
   <div id="resultado"></div>
-  <div style="text-align:center;margin-top:18px;font-size:12px;color:#3a4a2a">Resilientia - Proyecto académico DDR Texcoco, Estado de México<br>Licencia: GNU General Public License v3.0</div>
+  <div class="seccion">
+  <h3>📈 Evolución de la CL50</h3>
+  <canvas id="grafica" style="width:100%;max-height:300px"></canvas>
+  <p style="font-size:12px;color:#3a4a2a">Línea verde = P50 (población típica). Línea roja = P90 (el 10% más resistente). Si la roja se despega, ahí está el problema.</p>
+</div>
+
+<div style="text-align:center;margin-top:18px;font-size:12px;color:#3a4a2a">Resilientia...
+  <div style="text-align:center;margin-top:18px;font-size:12px;color:#3a4a2a">Christian Lagunes|Victor Almaraz - Resilientia - <br>Licencia: GNU General Public License v3.0</div>
 </div>
 
 <script>
@@ -234,6 +242,29 @@ function simular(){
     <div style="font-size:12px;color:#3a4a2a;margin-top:8px">Lectura: P50 es la población típica, P90 es el 10% más resistente. Si P90 se dispara, ahí está el problema aunque la mediana se vea bien. IR = CL50 actual / CL50 susceptible.</div>
     <div style="margin-top:10px;background:#fff3b0;padding:10px;border-radius:8px;border:1px solid #b58900"><b>¿Qué le dices al profe?</b> ${diag} La CL50 pasó de ${cl50_0} a ${ultimo.p50.toFixed(3)} en ${anos} años. Eso es un IR de ${irFinal.toFixed(1)}x.</div>
   `;
+  // --- GRÁFICA ---
+let añosLabels = [];
+let datosP50 = [];
+let datosP90 = [];
+for(let a=0; a<=anos; a++){
+  let st = stats(porAno[a]);
+  añosLabels.push("Año "+a);
+  datosP50.push(st.p50);
+  datosP90.push(st.p90);
+}
+if(window.miGrafica) window.miGrafica.destroy();
+let ctx = document.getElementById('grafica').getContext('2d');
+window.miGrafica = new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels: añosLabels,
+    datasets: [
+      { label: 'CL50 P50 - Típica', data: datosP50, borderColor: '#2a7a10', backgroundColor: '#2a7a10', tension: 0.3 },
+      { label: 'CL50 P90 - Más resistente', data: datosP90, borderColor: '#c0392b', backgroundColor: '#c0392b', tension: 0.3 }
+    ]
+  },
+  options: { responsive: true, scales: { y: { beginAtZero: true, title: { display: true, text: 'CL50' } } } }
+});
 }
 cargarCombo();
 </script>
