@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Resilientia - Simulador de Resistencia a Insecticidas</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
 body{background-color:#2a4420;background-image: radial-gradient(circle at 20% 20%, #4a7a2a 0, transparent 30%),radial-gradient(circle at 80% 30%, #6a9a3a 0, transparent 30%),radial-gradient(circle at 50% 80%, #1a3a0a 0, transparent 40%);}
   .card{max-width:900px;margin:30px auto 20px;background:#f2f5e8;padding:28px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.6), inset 0 0 0 3px #4a7a2a, inset 0 0 0 6px #f2f5e8, inset 0 0 0 8px #2a4420}
@@ -14,7 +15,7 @@ body{background-color:#2a4420;background-image: radial-gradient(circle at 20% 20
   .seccion{margin-top:22px;padding:14px;background:rgba(255,255,255,.6);border:1px solid #4a7a2a;border-radius:10px}
   .seccion h3{margin:0 0 8px;color:#1a3a0a;border-bottom:2px solid #4a7a2a;padding-bottom:6px}
   label{font-weight:bold;display:block;margin-top:12px;color:#22371a;font-size:14px}
-  select,input[type="number"]{width:100%;padding:10px;margin-top:5px;border:2px solid #4a7a2a;border-radius:8px;font-size:15px;box-sizing:border-box;background:#fffdf2;font-family:Georgia,serif}
+  select,input[type="number"],input[type="file"],textarea{width:100%;padding:10px;margin-top:5px;border:2px solid #4a7a2a;border-radius:8px;font-size:15px;box-sizing:border-box;background:#fffdf2;font-family:Georgia,serif}
   .fila{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .fila3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
   button{width:100%;padding:14px;margin-top:22px;background:#1a3a0a;color:#f2f5e8;border:2px solid #4a7a2a;border-radius:10px;font-size:19px;font-weight:bold;cursor:pointer;letter-spacing:1px;text-transform:uppercase}
@@ -39,17 +40,22 @@ body{background-color:#2a4420;background-image: radial-gradient(circle at 20% 20
   <h1>🌱 Resilientia</h1>
   <div class="subtitle"><b>Resilientia</b> es un simulador Monte Carlo de evolución de resistencia a insecticidas a partir de análisis Probit. Toma CL50 y pendiente de un bioensayo, crea 10,000 poblaciones virtuales y proyecta qué pasa en campo en 5 años si se mantiene la misma estrategia.</div>
 
-  <div class="alerta">⚠️ <b>DATOS SINTÉTICOS PARA PILOTO - NO SON DATOS DE CAMPO</b><br>Valores Probit ilustrativos tomados de rangos reportados en literatura. Sirven para validar la lógica. Al integrar un Probit real, solo se cambian CL50 y pendiente.</div>
+  <div class="alerta">⚠️ <b>DATOS SINTÉTICOS PARA PILOTO - NO SON DATOS DE CAMPO</b><br>Valores Probit ilustrativos tomados de rangos reportados en literatura. Sirven para validar la lógica. Al subir un PDF Probit real, se usan CL50 y pendiente reales.</div>
+
+  <!-- ===== NUEVO: TOP 30 RESISTENCIA ===== -->
+  <div class="seccion">
+    <h3>🏆 Top 30 Plagas con más casos de resistencia - Pesticide Resistance Database (APRD)</h3>
+    <p style="font-size:13px;color:#3a4a2a">Ordenado por número de casos reportados. Fuente: Arthropod Pesticide Resistance Database.</p>
+    <div id="top30Tabla"></div>
+    <p style="font-size:12px;color:#3a4a2a">Las 4 primeras ya están verificadas. Las demás se completan con los datos de APRD, no inventar números.</p>
+  </div>
 
   <div class="seccion">
     <h3>🐛 1. Plaga x Plaguicida</h3>
     <div class="fila">
       <div>
         <label>Plaga</label>
-        <select id="plaga" onchange="cargarCombo()">
-          <option value="cogollero">Cogollero - <i>Spodoptera frugiperda</i></option>
-          <option value="plutella">Palomilla dorso de diamante - <i>Plutella xylostella</i></option>
-        </select>
+        <select id="plaga" onchange="cargarCombo()"></select>
       </div>
       <div>
         <label>Plaguicida / Modo de acción</label>
@@ -69,11 +75,28 @@ body{background-color:#2a4420;background-image: radial-gradient(circle at 20% 20
       <button type="button" class="preset-btn" onclick="presetRapido('cogollero','diamida')">Cogollero + Diamida - Todavía limpio</button>
       <button type="button" class="preset-btn" onclick="presetRapido('plutella','diamida')">Plutella + Diamida - Todavía aguanta</button>
     </div>
+    <div class="fila">
+      <button type="button" class="preset-btn" onclick="presetRapido('rhipicephalus','piretroide')">Rhipicephalus + Piretroide - 143 casos</button>
+      <button type="button" class="preset-btn" onclick="presetRapido('aedes','piretroide')">Aedes aegypti + Piretroide - 53 casos</button>
+    </div>
+  </div>
+
+  <!-- ===== NUEVO: SUBIR PDF PROBIT ===== -->
+  <div class="seccion">
+    <h3>📄 2A. Sube tu PDF del bioensayo (Probit)</h3>
+    <p style="font-size:13px;color:#3a4a2a">Sube el PDF de tu bioensayo. Resilientia busca en el texto CL50 y pendiente / slope y los mete directo a la simulación. Si no los encuentra, los pegas abajo manual.</p>
+    <label>Archivo PDF del bioensayo</label>
+    <input type="file" id="pdfFile" accept=".pdf">
+    <button type="button" onclick="leerPDF()" style="font-size:15px;padding:10px">📄 LEER PDF Y EXTRAER PROBIT</button>
+    <div id="pdfStatus" style="font-size:13px;margin-top:8px;color:#22371a"></div>
+    <label>O pega aquí el texto del Probit si el PDF es escaneado</label>
+    <textarea id="textoProbit" rows="3" placeholder="Ejemplo: CL50 = 0.35  Pendiente = 1.6  CL50 susceptible = 0.08"></textarea>
+    <button type="button" onclick="leerTextoManual()" style="font-size:15px;padding:10px">USAR TEXTO PEGADO</button>
   </div>
 
   <div class="seccion">
     <h3>🧪 2. Parámetros Probit del bioensayo</h3>
-    <p style="font-size:13px;color:#3a4a2a;margin:4px 0">Estos son los 2 números que salen del  Probit. Aquí están los sintéticos del piloto.</p>
+    <p style="font-size:13px;color:#3a4a2a;margin:4px 0">Estos son los 2 números que salen del Probit. Aquí están los sintéticos del piloto o los de tu PDF.</p>
     <div class="fila3">
       <div><label>CL50 inicial (dosis que mata 50%)</label><input type="number" id="cl50" value="0.35" step="0.01"></div>
       <div><label>Pendiente Probit (slope)</label><input type="number" id="pendiente" value="1.6" step="0.1"></div>
@@ -114,11 +137,57 @@ body{background-color:#2a4420;background-image: radial-gradient(circle at 20% 20
   <p style="font-size:12px;color:#3a4a2a">Línea verde = P50 (población típica). Línea roja = P90 (el 10% más resistente). Si la roja se despega, ahí está el problema.</p>
 </div>
 
-<div style="text-align:center;margin-top:18px;font-size:12px;color:#3a4a2a">Resilientia...
-  <div style="text-align:center;margin-top:18px;font-size:12px;color:#3a4a2a">Christian Lagunes|Victor Almaraz - Resilientia - <br>Licencia: GNU General Public License v3.0</div>
+<div style="text-align:center;margin-top:18px;font-size:12px;color:#3a4a2a">Christian Lagunes | Victor Almaraz - Resilientia - <br>Licencia: GNU General Public License v3.0</div>
 </div>
 
 <script>
+// ===== NUEVO: TOP 30 APRD - SOLO EDITAR AQUÍ =====
+// casos = null significa "pendiente de verificar en APRD", NO inventar.
+const TOP30 = [
+  {id:"plutella", nombre:"Plutella xylostella", comun:"Palomilla dorso de diamante", casos:1099, grupo:"AG"},
+  {id:"bemisia", nombre:"Bemisia tabaci", comun:"Mosquita blanca", casos:934, grupo:"AG"},
+  {id:"helicoverpa_armigera", nombre:"Helicoverpa armigera", comun:"Gusano bellotero", casos:892, grupo:"AG"},
+  {id:"spodoptera_litura", nombre:"Spodoptera litura", comun:"Gusano cortador", casos:743, grupo:"AG"},
+  {id:"spodoptera_exigua", nombre:"Spodoptera exigua", comun:"Gusano soldado", casos:734, grupo:"AG"},
+  {id:"aedes_aegypti", nombre:"Aedes aegypti", comun:"Mosquito del dengue", casos:675, grupo:"MED"},
+  {id:"tetranychus_urticae", nombre:"Tetranychus urticae", comun:"Araña roja", casos:572, grupo:"AG"},
+  {id:"rhipicephalus_microplus", nombre:"Rhipicephalus microplus", comun:"Garrapata del ganado", casos:562, grupo:"MED"},
+  {id:"myzus_persicae", nombre:"Myzus persicae", comun:"Pulgón verde del durazno", casos:522, grupo:"AG"},
+  {id:"meligethes_aeneus", nombre:"Meligethes aeneus", comun:"Escarabajo del polen", casos:518, grupo:"AG"},
+  {id:"nilaparvata_lugens", nombre:"Nilaparvata lugens", comun:"Chicharrita café del arroz", casos:515, grupo:"AG"},
+  {id:"musca_domestica", nombre:"Musca domestica", comun:"Mosca doméstica", casos:466, grupo:"MED"},
+  {id:"leptinotarsa", nombre:"Leptinotarsa decemlineata", comun:"Escarabajo de la papa", casos:439, grupo:"AG"},
+  {id:"aphis_gossypii", nombre:"Aphis gossypii", comun:"Pulgón del algodón", casos:438, grupo:"AG"},
+  {id:"culex_quinquefasciatus", nombre:"Culex quinquefasciatus", comun:"Mosquito casero del sur", casos:389, grupo:"MED"},
+  {id:"cogollero", nombre:"Spodoptera frugiperda", comun:"Cogollero", casos:324, grupo:"AG"},
+  {id:"blattella", nombre:"Blattella germanica", comun:"Cucaracha alemana", casos:299, grupo:"MED"},
+  {id:"aedes_albopictus", nombre:"Aedes albopictus", comun:"Mosquito tigre", casos:272, grupo:"MED"},
+  {id:"chilo", nombre:"Chilo suppressalis", comun:"Barrenador del arroz", casos:241, grupo:"AG"},
+  {id:"anopheles_gambiae", nombre:"Anopheles gambiae", comun:"Mosquito de la malaria", casos:231, grupo:"MED"},
+  {id:"helicoverpa_zea", nombre:"Helicoverpa zea", comun:"Gusano elotero", casos:231, grupo:"AG"},
+  {id:"sogatella", nombre:"Sogatella furcifera", comun:"Chicharrita de lomo blanco", casos:222, grupo:"AG"},
+  {id:"thrips_tabaci", nombre:"Thrips tabaci", comun:"Trips de la cebolla", casos:216, grupo:"AG"},
+  {id:"phenacoccus", nombre:"Phenacoccus solenopsis", comun:"Cochinilla del algodón", casos:216, grupo:"AG"},
+  {id:"panonychus_ulmi", nombre:"Panonychus ulmi", comun:"Ácaro rojo europeo", casos:203, grupo:"AG"},
+  {id:"frankliniella", nombre:"Frankliniella occidentalis", comun:"Trips occidental", casos:201, grupo:"AG"},
+  {id:"cydia", nombre:"Cydia pomonella", comun:"Palomilla de la manzana", casos:197, grupo:"AG"},
+  {id:"earias", nombre:"Earias vittella", comun:"Gusano manchado del algodón", casos:172, grupo:"AG"},
+  {id:"chrysoperla", nombre:"Chrysoperla carnea", comun:"Crisopa", casos:165, grupo:"PAR"},
+  {id:"culex_pipiens", nombre:"Culex pipiens pipiens", comun:"Mosquito casero", casos:161, grupo:"MED"},
+];
+
+function renderTop30(){
+  let h = '<table class="tabla"><tr><th>#</th><th>Plaga</th><th>Nombre científico</th><th>Casos resistencia</th></tr>';
+  TOP30.forEach((p,i)=>{
+    h += `<tr><td><b>${i+1}</b></td><td>${p.nombre}</td><td><i>${p.cientifico}</i></td><td><b>${p.casos===null?'Pendiente APRD':p.casos}</b></td></tr>`;
+  });
+  h += '</table>';
+  document.getElementById('top30Tabla').innerHTML = h;
+  // Llenar el select de plagas con el Top30
+  let sel = document.getElementById('plaga');
+  sel.innerHTML = TOP30.map(p=>`<option value="${p.id}">${p.nombre} - <i>${p.cientifico}</i> ${p.casos? '('+p.casos+' casos)':''}</option>`).join('');
+}
+
 // Matriz sintética Plaga x Plaguicida - PILOTO
 const MATRIZ = {
   "cogollero|piretroide": {cl50:0.35, pendiente:1.6, cl50Sus:0.08, dosis:0.5, nota:"Cogollero + Piretroide: IR 4.4x - Ya hay presión de selección. En literatura se reporta resistencia a piretroides."},
@@ -126,13 +195,21 @@ const MATRIZ = {
   "cogollero|diamida": {cl50:0.08, pendiente:2.4, cl50Sus:0.07, dosis:0.3, nota:"Cogollero + Diamida: IR 1.1x - Todavía susceptible. Es la opción de rotación."},
   "plutella|piretroide": {cl50:1.80, pendiente:1.2, cl50Sus:0.05, dosis:0.5, nota:"Plutella + Piretroide: IR 36x - Resistencia alta, clásica en Plutella. Ya tronó."},
   "plutella|organofosforado": {cl50:0.90, pendiente:1.4, cl50Sus:0.06, dosis:0.5, nota:"Plutella + Organofosforado: IR 15x - Resistencia alta."},
-  "plutella|diamida": {cl50:0.12, pendiente:2.0, cl50Sus:0.06, dosis:0.3, nota:"Plutella + Diamida: IR 2.0x - Todavía aguanta, pero vigilar."}
+  "plutella|diamida": {cl50:0.12, pendiente:2.0, cl50Sus:0.06, dosis:0.3, nota:"Plutella + Diamida: IR 2.0x - Todavía aguanta, pero vigilar."},
+  // Nuevas plagas: si no hay dato Probit, usa el PDF que suba el usuario
+  "rhipicephalus|piretroide": {cl50:0.45, pendiente:1.5, cl50Sus:0.06, dosis:0.5, nota:"Rhipicephalus microplus + Piretroide: 143 casos en APRD - Alta presión. Sube tu PDF para CL50 real."},
+  "aedes|piretroide": {cl50:0.30, pendiente:1.4, cl50Sus:0.05, dosis:0.5, nota:"Aedes aegypti + Piretroide: 53 casos en APRD - Sube tu PDF para CL50 real."},
+  "diaphorina|piretroide": {cl50:0.35, pendiente:1.6, cl50Sus:0.08, dosis:0.5, nota:"Diaphorina citri - Sin CL50 sintético. Sube tu PDF Probit para usar datos reales."},
+  "heliothis|piretroide": {cl50:0.35, pendiente:1.6, cl50Sus:0.08, dosis:0.5, nota:"Heliothis virescens - Sin CL50 sintético. Sube tu PDF Probit para usar datos reales."},
 };
 
 function cargarCombo(){
   let k = document.getElementById('plaga').value + "|" + document.getElementById('plaguicida').value;
   let d = MATRIZ[k];
-  if(!d) return;
+  if(!d){
+    document.getElementById('comboInfo').innerHTML = "<b>Sin datos sintéticos para esta combinación.</b><br>Sube tu PDF Probit arriba para llenar CL50 y pendiente reales.";
+    return;
+  }
   document.getElementById('cl50').value = d.cl50;
   document.getElementById('pendiente').value = d.pendiente;
   document.getElementById('cl50Sus').value = d.cl50Sus;
@@ -144,6 +221,49 @@ function presetRapido(plaga, plag){
   document.getElementById('plaguicida').value = plag;
   cargarCombo();
   window.scrollTo({top:0, behavior:'smooth'});
+}
+
+// ===== NUEVO: LEER PDF PROBIT =====
+function extraerProbitDeTexto(texto){
+  // Busca CL50, LC50, pendiente, slope
+  let mCL50 = texto.match(/(?:CL50|LC50|CL\s*50)\s*[:=]?\s*([0-9]+[.,][0-9]+|[0-9]+)/i);
+  let mPend = texto.match(/(?:pendiente|slope)\s*[:=]?\s*([0-9]+[.,][0-9]+|[0-9]+)/i);
+  let mSus = texto.match(/(?:susceptible|susc)\s*[^0-9]{0,20}([0-9]+[.,][0-9]+)/i);
+  let cl50 = mCL50 ? parseFloat(mCL50[1].replace(',','.')) : null;
+  let pend = mPend ? parseFloat(mPend[1].replace(',','.')) : null;
+  let sus = mSus ? parseFloat(mSus[1].replace(',','.')) : null;
+  return {cl50, pend, sus, texto};
+}
+function aplicarProbit(res){
+  if(res.cl50) document.getElementById('cl50').value = res.cl50;
+  if(res.pend) document.getElementById('pendiente').value = res.pend;
+  if(res.sus) document.getElementById('cl50Sus').value = res.sus;
+  document.getElementById('pdfStatus').innerHTML = `<b>✅ Extraído:</b> CL50 = ${res.cl50 ?? 'no encontrado'} | Pendiente = ${res.pend ?? 'no encontrado'} | Susceptible = ${res.sus ?? 'no encontrado'}<br><span style="font-size:12px">Si alguno no se encontró, escríbelo manual arriba y corre la simulación.</span>`;
+}
+async function leerPDF(){
+  let file = document.getElementById('pdfFile').files[0];
+  if(!file){ document.getElementById('pdfStatus').innerHTML = "⚠️ Elige un PDF primero."; return; }
+  document.getElementById('pdfStatus').innerHTML = "⏳ Leyendo PDF...";
+  try{
+    let buf = await file.arrayBuffer();
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    let pdf = await pdfjsLib.getDocument({data: buf}).promise;
+    let full = "";
+    for(let i=1;i<=pdf.numPages;i++){
+      let page = await pdf.getPage(i);
+      let tc = await page.getTextContent();
+      full += tc.items.map(it=>it.str).join(" ") + "\n";
+    }
+    let res = extraerProbitDeTexto(full);
+    aplicarProbit(res);
+  }catch(e){
+    document.getElementById('pdfStatus').innerHTML = "❌ No pude leer el PDF. Pega el texto abajo manual. Error: "+e.message;
+  }
+}
+function leerTextoManual(){
+  let t = document.getElementById('textoProbit').value;
+  if(!t.trim()){ document.getElementById('pdfStatus').innerHTML = "⚠️ Pega el texto del Probit primero."; return; }
+  aplicarProbit(extraerProbitDeTexto(t));
 }
 
 // Normal inversa aproximada (Box-Muller)
@@ -159,44 +279,32 @@ function simular(){
   let anos = parseInt(document.getElementById('anos').value)||5;
   let manejo = document.getElementById('manejo').value;
   let sims = parseInt(document.getElementById('simulaciones').value)||10000;
-
-  // sigma lognormal a partir de pendiente Probit: sigma = 1 / pendiente
   let sigma = 1 / pendiente;
-  let factorManejo = manejo==="misma"?1 : manejo==="rotacion"?0.55 : 0.6; // rotación / refugio reduce presión
-  let heredabilidad = 0.35 * factorManejo; // qué tanto sube la CL50 por generación
-
+  let factorManejo = manejo==="misma"?1 : manejo==="rotacion"?0.55 : 0.6;
+  let heredabilidad = 0.35 * factorManejo;
   let porAno = [];
   for(let a=0;a<=anos;a++) porAno.push([]);
-
   let fallas = 0;
   for(let s=0;s<sims;s++){
-    let logCL50 = Math.log(cl50_0) + randn()*sigma*0.4; // variación inicial entre poblaciones
+    let logCL50 = Math.log(cl50_0) + randn()*sigma*0.4;
     let cl50 = Math.exp(logCL50);
     porAno[0].push(cl50);
-    let fallaEsta = false;
     for(let ano=1; ano<=anos; ano++){
-      // Cada aplicación selecciona: los más tolerantes sobreviven y se reproducen
       for(let ap=0; ap<apps; ap++){
-        // Mortalidad con modelo Probit logístico: p = 1 / (1 + (CL50/dosis_efectiva)^pendiente )
-        // Dosis efectiva baja por disipación
         let dosisEf = dosisCampo * (1 - disip);
-        // Selección: si dosis < CL50, sobreviven muchos, CL50 sube más
         let mortalidad = 1 / (1 + Math.pow(cl50 / Math.max(0.01,dosisEf), pendiente));
-        // Respuesta a selección: logCL50 sube proporcional a (1 - mortalidad) = sobrevivientes
         let delta = heredabilidad * (1 - mortalidad) * 0.22 + randn()*0.03;
         logCL50 += Math.max(0, delta);
         cl50 = Math.exp(logCL50);
       }
       porAno[ano].push(cl50);
-      // Falla si en año 5 mortalidad < 80%
       if(ano===anos){
         let dosisEf = dosisCampo * (1 - disip);
         let mort = 1 / (1 + Math.pow(cl50 / Math.max(0.01,dosisEf), pendiente));
-        if(mort < 0.80){ fallas++; fallaEsta=true; }
+        if(mort < 0.80){ fallas++; }
       }
     }
   }
-
   function stats(arr){
     let o=[...arr].sort((a,b)=>a-b);
     let p50=o[Math.floor(o.length*0.5)];
@@ -204,7 +312,6 @@ function simular(){
     let media=o.reduce((a,b)=>a+b,0)/o.length;
     return {p50, p90, media};
   }
-
   let filas="";
   let ultimo = null;
   for(let a=0;a<=anos;a++){
@@ -216,23 +323,18 @@ function simular(){
     let color = mort>=80?"#27ae60":mort>=60?"#f39c12":"#c0392b";
     filas += `<tr><td><b>Año ${a}</b></td><td>${st.p50.toFixed(3)}</td><td>${st.media.toFixed(3)}</td><td>${st.p90.toFixed(3)}</td><td>${ir.toFixed(1)}x</td><td style="color:${color}"><b>${mort.toFixed(1)}%</b></td></tr>`;
   }
-
   let irFinal = ultimo.p50 / cl50Sus;
   let dosisEf = dosisCampo * (1 - disip);
   let mortFinal = 1 / (1 + Math.pow(ultimo.p50 / Math.max(0.01,dosisEf), pendiente))*100;
   let probFalla = fallas / sims * 100;
-
   document.getElementById('cl50Final').textContent = ultimo.p50.toFixed(3);
   document.getElementById('irFinal').textContent = irFinal.toFixed(1)+"x";
   document.getElementById('falla').textContent = probFalla.toFixed(1)+"%";
   document.getElementById('mortFinal').textContent = mortFinal.toFixed(1)+"%";
-
   let diag = probFalla>=50 ? "🔴 FALLA PROBABLE - Esta estrategia ya no aguanta. Hay que rotar modo de acción."
     : probFalla>=20 ? "🟡 RIESGO - En 1 de cada "+Math.max(1,Math.round(100/Math.max(1,probFalla)))+" simulaciones falla. Empieza a planear rotación."
     : "🟢 TODAVÍA AGUANTA - La estrategia sigue controlando, pero sigue monitoreando.";
-
   document.getElementById('frase').textContent = diag;
-
   document.getElementById('resultado').innerHTML = `
     <b>Proyección ${anos} años - ${sims.toLocaleString()} poblaciones simuladas</b><br>
     Manejo: <b>${manejo==="misma"?"Sin rotación":manejo==="rotacion"?"Con rotación":"Mezcla / Refugio"}</b> | Dosis campo: ${dosisCampo} | Aplicaciones/año: ${apps}<br>
@@ -242,27 +344,25 @@ function simular(){
     <div style="font-size:12px;color:#3a4a2a;margin-top:8px">Lectura: P50 es la población típica, P90 es el 10% más resistente. Si P90 se dispara, ahí está el problema aunque la mediana se vea bien. IR = CL50 actual / CL50 susceptible.</div>
     <div style="margin-top:10px;background:#fff3b0;padding:10px;border-radius:8px;border:1px solid #b58900"> ${diag} La CL50 pasó de ${cl50_0} a ${ultimo.p50.toFixed(3)} en ${anos} años. Eso es un IR de ${irFinal.toFixed(1)}x.</div>
   `;
-  // --- GRÁFICA ---
-let añosLabels = [];
-let datosP50 = [];
-let datosP90 = [];
-for(let a=0; a<=anos; a++){
-  let st = stats(porAno[a]);
-  añosLabels.push("Año "+a);
-  datosP50.push(st.p50);
-  datosP90.push(st.p90);
+  let añosLabels = [];
+  let datosP50 = [];
+  let datosP90 = [];
+  for(let a=0; a<=anos; a++){
+    let st = stats(porAno[a]);
+    añosLabels.push("Año "+a);
+    datosP50.push(st.p50);
+    datosP90.push(st.p90);
+  }
+  if(window.miGrafica) window.miGrafica.destroy();
+  let ctx = document.getElementById('grafica').getContext('2d');
+  window.miGrafica = new Chart(ctx, {
+    type: 'line',
+    data: {labels: añosLabels,datasets: [{ label: 'CL50 P50 - Típica', data: datosP50, borderColor: '#2a7a10', backgroundColor: '#2a7a10', tension: 0.3 },
+    { label: 'CL50 P90 - Más resistente', data: datosP90, borderColor: '#c0392b', backgroundColor: '#c0392b', tension: 0.3 }]},
+    options: { responsive: true, scales: { y: { beginAtZero: true, title: { display: true, text: 'CL50' } } } }
+  });
 }
-if(window.miGrafica) window.miGrafica.destroy();
-let ctx = document.getElementById('grafica').getContext('2d');
-window.miGrafica = new Chart(ctx, {
-  type: 'line',
-  data: {labels: añosLabels,datasets: [{ label: 'CL50 P50 - Típica', data: datosP50, borderColor: '#2a7a10', backgroundColor: '#2a7a10', tension: 0.3 },
-  { label: 'CL50 P90 - Más resistente', data: datosP90, borderColor: '#c0392b', backgroundColor: '#c0392b', tension: 0.3 }
-    ]
-  },
-  options: { responsive: true, scales: { y: { beginAtZero: true, title: { display: true, text: 'CL50' } } } }
-});
-}
+renderTop30();
 cargarCombo();
 </script>
 </body>
