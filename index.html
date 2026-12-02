@@ -42,14 +42,6 @@ body{background-color:#2a4420;background-image: radial-gradient(circle at 20% 20
 
   <div class="alerta">⚠️ <b>DATOS SINTÉTICOS PARA PILOTO - NO SON DATOS DE CAMPO</b><br>Valores Probit ilustrativos tomados de rangos reportados en literatura. Sirven para validar la lógica. Al subir un PDF Probit real, se usan CL50 y pendiente reales.</div>
 
-  <!-- ===== NUEVO: TOP 30 RESISTENCIA ===== -->
-  <div class="seccion">
-    <h3>🏆 Top 30 Plagas con más casos de resistencia - Pesticide Resistance Database (APRD)</h3>
-    <p style="font-size:13px;color:#3a4a2a">Ordenado por número de casos reportados. Fuente: Arthropod Pesticide Resistance Database.</p>
-    <div id="top30Tabla"></div>
-    <p style="font-size:12px;color:#3a4a2a">Las 4 primeras ya están verificadas. Las demás se completan con los datos de APRD, no inventar números.</p>
-  </div>
-
   <div class="seccion">
     <h3>🐛 1. Plaga x Plaguicida</h3>
     <div class="fila">
@@ -175,17 +167,10 @@ const TOP30 = [
   {id:"chrysoperla", nombre:"Chrysoperla carnea", comun:"Crisopa", casos:165, grupo:"PAR"},
   {id:"culex_pipiens", nombre:"Culex pipiens pipiens", comun:"Mosquito casero", casos:161, grupo:"MED"},
 ];
-
 function renderTop30(){
-  let h = '<table class="tabla"><tr><th>#</th><th>Plaga</th><th>Nombre científico</th><th>Casos resistencia</th></tr>';
-  TOP30.forEach((p,i)=>{
-    h += `<tr><td><b>${i+1}</b></td><td>${p.nombre}</td><td><i>${p.cientifico}</i></td><td><b>${p.casos===null?'Pendiente APRD':p.casos}</b></td></tr>`;
-  });
-  h += '</table>';
-  document.getElementById('top30Tabla').innerHTML = h;
-  // Llenar el select de plagas con el Top30
+  // Solo llena el desplegable, sin tabla
   let sel = document.getElementById('plaga');
-  sel.innerHTML = TOP30.map(p=>`<option value="${p.id}">${p.nombre} - <i>${p.cientifico}</i> ${p.casos? '('+p.casos+' casos)':''}</option>`).join('');
+  sel.innerHTML = TOP30.map(p=>`<option value="${p.id}">${p.comun} - ${p.nombre} (${p.casos} casos)</option>`).join('');
 }
 
 // Matriz sintética Plaga x Plaguicida - PILOTO
